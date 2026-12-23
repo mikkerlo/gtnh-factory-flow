@@ -1,3 +1,5 @@
+import { enrichAlgaePondRecipe, isAlgaePondRecipe } from "@/lib/machines/algae-pond";
+import { enrichChemicalPlantRecipe } from "@/lib/machines/chemical-plant";
 import { TGS_MACHINE_TYPE } from "@/lib/machines/tree-growth-simulator";
 import { applyInputConsumeChances } from "./input-chance";
 import type {
@@ -742,6 +744,10 @@ const ic2GrowthCycleCache = new Map<string, number>();
 export function enrichPassiveProductionRecipe(recipe: Recipe): Recipe {
   // Every dataset recipe passes here on its way to search and the board: a chanced input reads its average.
   recipe = applyInputConsumeChances(recipe);
+  if (isAlgaePondRecipe(recipe)) {
+    return enrichAlgaePondRecipe(recipe);
+  }
+  recipe = enrichChemicalPlantRecipe(recipe);
   // The Tree Growth Simulator's NEI page says ULV and 0 EU/t; the machine needs LV at least (it draws VP[t]), so
   // a new card starts there (tree-growth-simulator.ts).
   if (recipe.machineType === TGS_MACHINE_TYPE && recipe.minimumTier === "ULV") {

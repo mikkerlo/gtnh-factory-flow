@@ -1,5 +1,6 @@
 import { hasAmperageOverclock } from "./power-input-rules";
 import { getFusionStats } from "@/lib/machines/fusion";
+import { getAlgaePondStats, isAlgaePondRecipe } from "@/lib/machines/algae-pond";
 import { getEecMetadata, getEecSettings, getEecStats } from "@/lib/machines/extreme-entity-crusher";
 import { getTgsStats, isTgsRecipe } from "@/lib/machines/tree-growth-simulator";
 import {
@@ -99,6 +100,17 @@ export function getOverclockedRecipeStats(
       ...PLAIN_OVERCLOCK_STEPS,
       durationTicks: recipe.durationTicks,
       eut: recipe.eut,
+    };
+  }
+  if (isAlgaePondRecipe(recipe as Recipe)) {
+    const pond = getAlgaePondStats(node);
+    return {
+      tier: pond.tier,
+      minimumTier: "ULV",
+      overclockSteps: 0,
+      ...PLAIN_OVERCLOCK_STEPS,
+      durationTicks: pond.durationTicks,
+      eut: pond.eut,
     };
   }
   const effectiveRecipe = recipe.machineType

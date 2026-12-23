@@ -2,7 +2,15 @@ import type { FactoryNode, Recipe, ResourceAmount, ResourceKind } from "./types"
 import { isOreDictionaryResource } from "./resources";
 import { applyInputConsumeChances } from "./input-chance";
 import { applyVatInputs, isVatRecipe } from "@/lib/machines/bacterial-vat";
+import { applyAlgaePondSettings, isAlgaePondRecipe } from "@/lib/machines/algae-pond";
+import {
+  applyCatalystWear,
+  hasChemicalPlantCatalyst,
+  wearsChemicalPlantCatalysts,
+} from "@/lib/machines/chemical-plant";
 import { getOverclockedRecipeStats } from "@/lib/solver/overclock";
+import { buildMachineContext, getMachineParallelMultiplier } from "@/lib/solver/machine-effects";
+import { applyMachineHandlerToRecipe } from "./recipe-rules";
 
 /**
  * The recipe's input amount, restated in the units of the substitute actually
@@ -55,13 +63,34 @@ export function applyRecipeInputOverrides(
   recipe: Recipe,
   node: Pick<FactoryNode, "recipeInputOverrides"> & Partial<FactoryNode>,
 ): Recipe {
+  if (isAlgaePondRecipe(recipe)) {
+    // The whole recipe follows the card's tier and compost, not just a slot.
+    return applyWiredOverrides(applyAlgaePondSettings(recipe, node as FactoryNode), node);
+  }
   recipe = applyInputConsumeChances(recipe);
   const overridden = applyWiredOverrides(recipe, node);
   if (isVatRecipe(recipe)) {
     const stats = getOverclockedRecipeStats(recipe, node as FactoryNode);
     return applyVatInputs(overridden, node.machineConfigTiers, stats.durationTicks / 20);
   }
+  if (hasChemicalPlantCatalyst(overridden)) {
+    return applyChemicalPlantCatalystWear(overridden, node as FactoryNode);
+  }
   return overridden;
+}
+
+/** GT++'s Chemical Plant wears its catalyst by its pipe casing, coil and the parallels a run takes. */
+function applyChemicalPlantCatalystWear(recipe: Recipe, node: FactoryNode): Recipe {
+  const effective = applyMachineHandlerToRecipe(recipe, node);
+  if (!wearsChemicalPlantCatalysts(effective.machineType)) {
+    return recipe;
+  }
+  const ctx = buildMachineContext(effective, node);
+  return applyCatalystWear(recipe, {
+    pipeTier: ctx.tier("pipeCasing") + 1,
+    coilTier: ctx.tier("heatingCoil"),
+    parallels: getMachineParallelMultiplier(effective, node),
+  });
 }
 
 function applyWiredOverrides(recipe: Recipe, node: Pick<FactoryNode, "recipeInputOverrides">): Recipe {

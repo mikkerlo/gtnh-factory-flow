@@ -1,3 +1,4 @@
+import { mapMachineSlots } from "@/lib/model/machine-slots";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -1726,6 +1727,7 @@ export async function getDatasetRecipe(
       hydrateResource(resource, resourcesByKey, getChoiceAlternativesByKey(catalog)),
     ),
     outputs: enrichedRecipe.outputs.map((resource) => hydrateResource(resource, resourcesByKey)),
+    metadata: mapMachineSlots(enrichedRecipe, (slot) => hydrateResource(slot, resourcesByKey)),
   };
 }
 
@@ -2061,6 +2063,7 @@ function hydrateRecipeSummary(recipe: RecipeSummary, catalog: LoadedRecipeIndex)
       hydrateResource(resource, resourcesByKey, getChoiceAlternativesByKey(catalog)),
     ),
     outputs: enrichedRecipe.outputs.map((resource) => hydrateResource(resource, resourcesByKey)),
+    metadata: mapMachineSlots(enrichedRecipe, (slot) => hydrateResource(slot, resourcesByKey)),
   };
 }
 
@@ -2304,7 +2307,7 @@ function toRecipeSummary(
     eut: enrichedRecipe.eut,
     programmedCircuit: enrichedRecipe.programmedCircuit,
     specialValue: enrichedRecipe.specialValue,
-    metadata: enrichedRecipe.metadata,
+    metadata: mapMachineSlots(enrichedRecipe, (slot) => hydrateResource(slot, resourcesByKey)),
     machineHandlers: hydrateMachineHandlers(enrichedRecipe.machineHandlers, resourcesByKey),
     machineConfigControls: hydrateMachineConfigControls(
       enrichedRecipe.machineConfigControls,

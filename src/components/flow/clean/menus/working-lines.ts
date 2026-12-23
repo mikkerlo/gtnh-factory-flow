@@ -1,3 +1,4 @@
+import { isAlgaePondRecipe } from "@/lib/machines/algae-pond";
 import type { FactoryNode, Recipe } from "@/lib/model/types";
 import {
   applyMachineHandlerToRecipe,
@@ -56,6 +57,14 @@ export function workingLines(recipe: Recipe, node: FactoryNode): FormulaLine[] {
   const report = getNodePowerReport(nodeRecipe, node);
   const s = getOverclockedRecipeStats(nodeRecipe, node);
   const out: FormulaLine[] = [];
+  if (isAlgaePondRecipe(e)) {
+    // No overclocks or parallels: the hatch tier picks the recipe and the draw.
+    const volts = getVoltageTierMaxEuT(s.tier);
+    out.push(line("time", ticks(s.durationTicks)));
+    out.push(line("draw", `${n(s.eut)} EU/t`, undefined, `⌊9 · ${n(volts)} / 10⌋`));
+    out.push(recipesLine(1, s.durationTicks));
+    return out;
+  }
   const tier = report.tier;
   const voltage = getVoltageTierMaxEuT(tier);
   const amps = report.amps;

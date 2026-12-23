@@ -30,6 +30,7 @@
  */
 import type { MachineConfigControl, Recipe } from "@/lib/model/types";
 import { TGS_TICKS, getTgsControls } from "./tree-growth-simulator";
+import { ALGAE_COMPOST_CONTROL_ID } from "./algae-pond";
 import { getVatControls, getVatGateReason } from "./bacterial-vat";
 import { EEC_CONTROLS, EEC_MODE } from "./extreme-entity-crusher";
 import { neutronActivatorSpeed, quantiseNeutronActivatorDuration } from "./neutron-activator";
@@ -730,6 +731,17 @@ const MACHINES: Record<string, MachineBehaviour> = {
   },
   "IsaMill Grinding Machine": { overclock: OVERCLOCK.perfect() },
   "Flotation Cell Regulator": { overclock: OVERCLOCK.perfect() },
+
+  // -- Tier picks the recipe (algae-pond.ts) --------------------------------
+  "Algae Pond": {
+    overclock: OVERCLOCK.normal(),
+    controls: [
+      choiceControl(ALGAE_COMPOST_CONTROL_ID, "Compost", [
+        { label: "No Compost", icon: "minecraft:barrier" },
+        { label: "Heavy Compost", icon: "miscutils:item.basicagrichemitem@8" },
+      ]),
+    ],
+  },
 
   // -- Coil-driven, no heat mechanic ---------------------------------------
   "Chemical Plant": {

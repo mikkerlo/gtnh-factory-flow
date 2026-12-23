@@ -173,6 +173,8 @@ export function ResourceGlyph({ line }: { line: Pick<RailLine, "resource" | "ene
     <span className="rail-icon">
       <ResourceIcon
         resource={{ ...line.resource, amount: 1 }}
+        // A line here is something flowing, even where a recipe stores it as kept (a worn catalyst).
+        showConsumedState={false}
         size="sm"
         showAmount={false}
         bare

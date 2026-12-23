@@ -93,6 +93,10 @@ computes in float: replicate it.
   dataset has no sapling, modes or genes: `data/tgs-trees.json` (matched by outputs, then ids).
   Tool controls keep the old dataset's ids (`tgsLogTool`...). Its NEI page says ULV and 0 EU/t;
   the card treats it as LV and VP[1] (`applyMachineHandlerToRecipe`, `enrichPassiveProductionRecipe`).
+- Algae Pond (`algae-pond.ts`, MTEAlgaePond): the hatch tier picks the recipe, V x 9 / 10 EU/t, no overclocks; Heavy
+  Compost runs the next tier's recipe. `applyRecipeInputOverrides` rebuilds the whole recipe for the card.
+- Chemical Plant catalysts (`chemical-plant.ts`): consumed by pipe casing and parallels, leaving a carrier; Awakened
+  Draconium coils with Tungstensteel pipes stop it. Slots a machine adds ride in `model/machine-slots.ts`.
 - Bacterial Vat (`bacterial-vat.ts`, MTEBioVat): normal overclocks; the first fluid in and out
   x M from the output hatch's fill (2..1001, 1 empty or ME), applied to inputs in
   `applyRecipeInputOverrides` and to outputs in `getMachineOutputMultiplier`; a run must fit
