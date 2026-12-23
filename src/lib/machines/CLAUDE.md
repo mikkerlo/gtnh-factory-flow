@@ -97,6 +97,8 @@ computes in float: replicate it.
   Compost runs the next tier's recipe. `applyRecipeInputOverrides` rebuilds the whole recipe for the card.
 - Chemical Plant catalysts (`chemical-plant.ts`): consumed by pipe casing and parallels, leaving a carrier; Awakened
   Draconium coils with Tungstensteel pipes stop it. Slots a machine adds ride in `model/machine-slots.ts`.
+- Underground fluid (`drilling-rig.ts`, MTEOilDrillBase): rig, dimension and deposit reading are card settings;
+  output is chunks x floor(reading x speed). Depletion, batch mode and smaller work areas are not modelled.
 - Bacterial Vat (`bacterial-vat.ts`, MTEBioVat): normal overclocks; the first fluid in and out
   x M from the output hatch's fill (2..1001, 1 empty or ME), applied to inputs in
   `applyRecipeInputOverrides` and to outputs in `getMachineOutputMultiplier`; a run must fit

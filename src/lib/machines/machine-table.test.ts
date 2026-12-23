@@ -339,6 +339,8 @@ describe("curated machine table", () => {
         "Extreme Entity Crusher",
         // MTEAlgaePond; algae-pond.test.ts.
         "Algae Pond",
+        // MTEOilDrillBase; drilling-rig.test.ts.
+        "Underground Fluid",
       ].map(normalizeMachineName),
     );
     // Every entry must trace back to a reference definition or a direct source

@@ -1,3 +1,4 @@
+import { enrichUndergroundFluidRecipe, isUndergroundFluidRecipe } from "@/lib/machines/drilling-rig";
 import { enrichAlgaePondRecipe, isAlgaePondRecipe } from "@/lib/machines/algae-pond";
 import { enrichChemicalPlantRecipe } from "@/lib/machines/chemical-plant";
 import { TGS_MACHINE_TYPE } from "@/lib/machines/tree-growth-simulator";
@@ -746,6 +747,9 @@ export function enrichPassiveProductionRecipe(recipe: Recipe): Recipe {
   recipe = applyInputConsumeChances(recipe);
   if (isAlgaePondRecipe(recipe)) {
     return enrichAlgaePondRecipe(recipe);
+  }
+  if (isUndergroundFluidRecipe(recipe)) {
+    return enrichUndergroundFluidRecipe(recipe);
   }
   recipe = enrichChemicalPlantRecipe(recipe);
   // The Tree Growth Simulator's NEI page says ULV and 0 EU/t; the machine needs LV at least (it draws VP[t]), so

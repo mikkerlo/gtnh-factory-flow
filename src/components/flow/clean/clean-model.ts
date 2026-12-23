@@ -1,5 +1,6 @@
 "use client";
 
+import { getDrillPicture, isUndergroundFluidRecipe } from "@/lib/machines/drilling-rig";
 import { useMemo } from "react";
 import type { FactoryNode, MachineConfigTierOption, Recipe } from "@/lib/model/types";
 import {
@@ -490,6 +491,10 @@ export function cardPicture(
     isBeeProductionRecipe(recipe) || isCropProductionRecipe(recipe)
       ? undefined
       : (mapIcons.get(recipe.source?.recipeMap ?? recipe.machineType) as MachineHandlerIcon | undefined);
+  if (isUndergroundFluidRecipe(recipe)) {
+    // The map's icon is one fluid's; the card names and pictures the rig.
+    return { machineIcon: getDrillPicture(recipe, projectNode) as MachineHandlerIcon, art: undefined };
+  }
   const machineIcon =
     machineIconAtTier(machineIcons.get(face.selectedMachineHandler.id), pictureTier) ??
     recipeMapIcon;

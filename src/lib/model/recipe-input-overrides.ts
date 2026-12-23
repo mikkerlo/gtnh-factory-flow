@@ -1,3 +1,4 @@
+import { applyDrillSettings, isUndergroundFluidRecipe } from "@/lib/machines/drilling-rig";
 import type { FactoryNode, Recipe, ResourceAmount, ResourceKind } from "./types";
 import { isOreDictionaryResource } from "./resources";
 import { applyInputConsumeChances } from "./input-chance";
@@ -72,6 +73,9 @@ export function applyRecipeInputOverrides(
   if (isVatRecipe(recipe)) {
     const stats = getOverclockedRecipeStats(recipe, node as FactoryNode);
     return applyVatInputs(overridden, node.machineConfigTiers, stats.durationTicks / 20);
+  }
+  if (isUndergroundFluidRecipe(overridden)) {
+    return applyDrillSettings(overridden, node as FactoryNode);
   }
   if (hasChemicalPlantCatalyst(overridden)) {
     return applyChemicalPlantCatalystWear(overridden, node as FactoryNode);

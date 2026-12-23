@@ -1,3 +1,4 @@
+import { getDrillStats, isUndergroundFluidRecipe } from "@/lib/machines/drilling-rig";
 import { hasAmperageOverclock } from "./power-input-rules";
 import { getFusionStats } from "@/lib/machines/fusion";
 import { getAlgaePondStats, isAlgaePondRecipe } from "@/lib/machines/algae-pond";
@@ -111,6 +112,17 @@ export function getOverclockedRecipeStats(
       ...PLAIN_OVERCLOCK_STEPS,
       durationTicks: pond.durationTicks,
       eut: pond.eut,
+    };
+  }
+  if (isUndergroundFluidRecipe(recipe as Recipe)) {
+    const drill = getDrillStats(recipe as Recipe, node);
+    return {
+      tier: drill.tier,
+      minimumTier: drill.minimumTier,
+      overclockSteps: 0,
+      ...PLAIN_OVERCLOCK_STEPS,
+      durationTicks: drill.durationTicks,
+      eut: drill.eut,
     };
   }
   const effectiveRecipe = recipe.machineType

@@ -1,3 +1,4 @@
+import { getDrillStats, isUndergroundFluidRecipe } from "@/lib/machines/drilling-rig";
 import { isAlgaePondRecipe } from "@/lib/machines/algae-pond";
 import type { FactoryNode, Recipe } from "@/lib/model/types";
 import {
@@ -63,6 +64,15 @@ export function workingLines(recipe: Recipe, node: FactoryNode): FormulaLine[] {
     out.push(line("time", ticks(s.durationTicks)));
     out.push(line("draw", `${n(s.eut)} EU/t`, undefined, `⌊9 · ${n(volts)} / 10⌋`));
     out.push(recipesLine(1, s.durationTicks));
+    return out;
+  }
+  if (isUndergroundFluidRecipe(e)) {
+    const drill = getDrillStats(nodeRecipe, node);
+    out.push(line("per chunk", `${n(Math.floor(drill.reading * drill.speed))} L`, undefined, `⌊${n(drill.reading)} · ${n(drill.speed)}⌋`));
+    const parallels = drill.parallels > 1 ? ` · ${n(drill.parallels)}` : "";
+    out.push(line("cycle", `${n(drill.litres)} L`, undefined, `${n(drill.chunks)} chunks · ${n(Math.floor(drill.reading * drill.speed))}${parallels}`));
+    out.push(line("time", ticks(s.durationTicks)));
+    out.push(line("draw", `${n(s.eut)} EU/t`));
     return out;
   }
   const tier = report.tier;

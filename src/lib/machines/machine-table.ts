@@ -28,6 +28,7 @@
  * evaluated over a grid of tiers and choices); that test says how to
  * regenerate it.
  */
+import { getDrillControls } from "./drilling-rig";
 import type { MachineConfigControl, Recipe } from "@/lib/model/types";
 import { TGS_TICKS, getTgsControls } from "./tree-growth-simulator";
 import { ALGAE_COMPOST_CONTROL_ID } from "./algae-pond";
@@ -741,6 +742,12 @@ const MACHINES: Record<string, MachineBehaviour> = {
         { label: "Heavy Compost", icon: "miscutils:item.basicagrichemitem@8" },
       ]),
     ],
+  },
+
+  // -- Pumps (drilling-rig.ts) ----------------------------------------------
+  "Underground Fluid": {
+    overclock: OVERCLOCK.normal(),
+    controlsFor: (recipe) => getDrillControls(recipe),
   },
 
   // -- Coil-driven, no heat mechanic ---------------------------------------
