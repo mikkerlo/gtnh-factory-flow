@@ -49,6 +49,10 @@ prefix included); bees, crops, veins, mobs and underground fluids keep theirs by
   exact GT tag.
 - A map with one uncapped machine family carries no `machineHandlers` by design; a lone
   capped singleblock keeps its handler (below).
+- A pack can reword its tooltips and silently drop coils and parallels (2.9.3 did): after a new pack, diff
+  `machineConfigControls` and `machineHandlers` against the last dataset. New wordings go in `rephraseTooltipLine`.
+- `scripts/run-dataset-in-docker.sh` keeps downloads, the exporter jar, the client runtime and icons (per pack version)
+  in `.pipeline/cache`. `GTNH_PREVIOUS_RECIPES=/datasets/<id>/recipes.json.gz` carries recipe ids over before indexing.
 - Never parse tooltips globally. Multiblock stats come from tooltips only for catalysts
   flagged `multiblock` (`isMultiblockCatalyst` in `machine-configs.mjs`); singleblocks read
   only `Voltage IN` and `Machine Type`.

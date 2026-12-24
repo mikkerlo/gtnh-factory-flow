@@ -20,6 +20,17 @@ docker build -t "$image" -f tools/dataset-pipeline/docker/Dockerfile .
 
 mkdir -p .pipeline "$dataset_root_abs"
 
+# Downloads, the exporter jar and the client runtime survive between runs here.
+# Icons are keyed by stack alone, so their folder is per pack version.
+cache=/workspace/.pipeline/cache
+
+# The containers run as root: hand what they wrote back to the caller.
+restore_ownership() {
+  docker run --rm -v "$dataset_root_abs:/datasets" -v "$PWD:/workspace" "$image" \
+    chown -R "$(id -u):$(id -g)" /workspace/.pipeline /datasets || true
+}
+trap restore_ownership EXIT
+
 docker run --rm \
   --name "gtnh-dataset-${channel}" \
   --shm-size=2g \
@@ -61,6 +72,15 @@ for line in "${versions[@]}"; do
     -e "GTNH_EXPORT_TIMEOUT_SECONDS=${timeout_seconds}" \
     -e "GTNH_EXPORT_PACK_KIND=client" \
     -e "GTNH_RENDER_STACK_ICONS=true" \
+    -e "GTNH_SPLIT_SERVER_CLIENT_EXPORT=${GTNH_SPLIT_SERVER_CLIENT_EXPORT:-false}" \
+    -e "GTNH_PREVIOUS_RECIPES=${GTNH_PREVIOUS_RECIPES:-}" \
+    -e "NODE_OPTIONS=${NODE_OPTIONS:---max-old-space-size=16384}" \
+    -e "GTNH_PACK_CACHE_DIR=$cache/packs" \
+    -e "GTNH_ORACLE_BUILD_CACHE_DIR=$cache/oracle" \
+    -e "GTNH_CLIENT_RUNTIME_CACHE_DIR=$cache/client-runtime" \
+    -e "GTNH_ICON_CACHE_DIR=$cache/icons/${version_id}" \
+    -e "GRADLE_USER_HOME=$cache/gradle" \
+    -v "gtnh-dataset-node-modules:/workspace/node_modules" \
     -e "GTNH_DATASETS_ROOT=/datasets" \
     -v "$dataset_root_abs:/datasets" \
     -v "$PWD:/workspace" \

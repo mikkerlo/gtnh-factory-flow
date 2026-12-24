@@ -40,17 +40,20 @@ async function resolveDownload() {
     return resolveDailyArtifact();
   }
 
-  const stableUrl = stableDownloadUrl(versionLabel, packKind);
-  if (await canHead(stableUrl)) {
-    return { url: stableUrl, headers: {} };
+  const urls = stableDownloadUrls(versionLabel, packKind);
+  for (const url of urls) {
+    if (await canHead(url)) {
+      return { url, headers: {} };
+    }
   }
 
-  return {
-    url:
-      process.env.GTNH_SOURCE_URL ||
-      `https://github.com/GTNewHorizons/GT-New-Horizons-Modpack/releases/download/${sourceRef}/${versionLabel}.zip`,
-    headers: {},
-  };
+  // A release page URL is not a pack, so only an explicit zip is taken.
+  const sourceUrl = process.env.GTNH_SOURCE_URL;
+  if (sourceUrl?.endsWith(".zip")) {
+    return { url: sourceUrl, headers: {} };
+  }
+
+  throw new Error(`No GTNH ${packKind} pack found for ${versionLabel}. Tried: ${urls.join(", ")}`);
 }
 
 async function resolveDailyArtifact() {
@@ -71,12 +74,14 @@ async function resolveDailyArtifact() {
   };
 }
 
-function stableDownloadUrl(version, kind) {
+// The pack's file name carries the newest Java it supports, which moves between releases.
+function stableDownloadUrls(version, kind) {
   const encoded = encodeURIComponent(version);
-  if (kind === "client") {
-    return `https://downloads.gtnewhorizons.com/Multi_mc_downloads/GT_New_Horizons_${encoded}_Java_17-25.zip`;
-  }
-  return `https://downloads.gtnewhorizons.com/ServerPacks/GT_New_Horizons_${encoded}_Server_Java_17-25.zip`;
+  return ["17-26", "17-25"].map((java) =>
+    kind === "client"
+      ? `https://downloads.gtnewhorizons.com/Multi_mc_downloads/GT_New_Horizons_${encoded}_Java_${java}.zip`
+      : `https://downloads.gtnewhorizons.com/ServerPacks/GT_New_Horizons_${encoded}_Server_Java_${java}.zip`,
+  );
 }
 
 async function canHead(url) {

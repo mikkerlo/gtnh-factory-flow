@@ -267,7 +267,9 @@ export function buildMachineHandlerTemplates(machineType, catalysts, singleblock
     }
     const tooltip = (catalyst?.resource?.tooltip ?? [])
       .map((line) => cleanTooltipText(line))
-      .filter(Boolean);
+      .filter(Boolean)
+      // Fusion computers have an overclock rule of their own, which these rewrites must not touch.
+      .flatMap((line) => (/fusion/i.test(rawLabel) ? [line] : rephraseTooltipLine(line)));
     // Deprecated controllers are still registered in the game but slated for
     // removal; they must not appear as choices.
     if (tooltip.some((line) => /\bdeprecated\b/i.test(line))) {
@@ -401,6 +403,51 @@ function isMultiblockCatalyst(catalyst, tooltip) {
     return true;
   }
   return tooltip.some((line) => /controller block|multiblock/i.test(line));
+}
+
+/**
+ * GTNH 2.9.3 rewrote the multiblock tooltips. Its phrasings are said again in the older ones the parsers read;
+ * any other line passes through.
+ */
+export function rephraseTooltipLine(line) {
+  let match;
+  // "150% Speed +10% per Heating Coil Tier"; a 0% base means the coil is the whole speed.
+  if ((match = /^(\d+(?:\.\d+)?)% Speed \+(\d+(?:\.\d+)?)% per (.+?) Tier$/i.exec(line))) {
+    const [, base, step, subject] = match;
+    return Number(base) === 0
+      ? [`Speed is ${step}% times ${subject} Tier`]
+      : [`${base}% Speed`, `+${step}% Speed per ${subject} Tier`];
+  }
+  // "80% EU Usage x0.9 per Heating Coil Tier": compounds, in step with the speed line above it.
+  if ((match = /^(\d+(?:\.\d+)?)% EU Usage x(0\.\d+) per Heating Coil Tier$/i.exec(line))) {
+    const discount = Math.round((1 - Number(match[2])) * 1000) / 10;
+    return [
+      `${match[1]}% EU Usage`,
+      `Every coil tier gives a +${discount}% speed bonus and a ${discount}% EU/t discount (multiplicative)`,
+    ];
+  }
+  if ((match = /^(\d+) Parallels per Voltage Tier \+(\d+) per (.+?) Tier$/i.exec(line))) {
+    return [`${match[1]} Parallels per Voltage Tier`, `${match[2]} Parallels per ${match[3]} Tier`];
+  }
+  if ((match = /^(\d+ Parallels per Voltage Tier) \(\d+ when overheated\)$/i.exec(line))) return [match[1]];
+  if ((match = /^(\d+% Speed) of singleblock machines .*when overheated\)$/i.exec(line))) return [match[1]];
+  if ((match = /^Uses (\d+)% of the EU\/t normally required/i.exec(line))) return [`${match[1]}% EU Usage`];
+  if ((match = /^(\d+)-(\d+)% Speed$/i.exec(line))) return [`${match[1]}% - ${match[2]}% Speed`];
+  if (/^Voltage Tier \* Coil Tier Parallels$/i.test(line)) return ["Processes Voltage Tier * Coil Tier items"];
+  // Scales with the voltage, which the Fishing Port's own control already says.
+  if (/^\(Voltage Tier \+ 1\) \* \d+ Parallels$/i.test(line)) return [];
+  if (/^Performs 4\/4 Perfect Overclocks$/i.test(line)) return ["Performs 4/4 Overclocks"];
+  if (/^Perfect Overclocks increase speed by 4x instead of 2x/i.test(line)) {
+    return ["Perfect Overclocks reduce recipe time by a factor 4 instead of 2"];
+  }
+  if ((match = /^(Runs at [A-Za-z]{2,4} at \d+%) (with up to \d+ parallels)$/i.exec(line))) {
+    return [`${match[1]} speed ${match[2]}`];
+  }
+  if (/^Mk-I \(\d+\)( \| Mk-[IVX]+ \(\d+\))+ Parallels$/i.test(line)) {
+    const rows = [...line.matchAll(/(Mk-[IVX]+) \((\d+)\)/gi)];
+    return [`${rows.map((row) => row[1]).join("/")}->${rows.map((row) => row[2]).join("/")} Parallels`];
+  }
+  return [line];
 }
 
 const MODE_HEADER_PATTERN = /^(.{2,48}?)\s+Mode$/i;

@@ -4,6 +4,7 @@ import {
   instantiateRecipeMachineHandlers,
   machineConfigControlsForOracleRecipe,
   primaryMachineHandlerControls,
+  rephraseTooltipLine,
 } from "./machine-configs.mjs";
 
 function catalyst(displayName, { tooltip = [], sourceClass = "", priority = 0 } = {}) {
@@ -647,5 +648,36 @@ describe("machineConfigControlsForOracleRecipe", () => {
       primaryMachineHandlerControls(templates),
     );
     expect(controls.map((control) => control.id).sort()).toEqual(["heatingCoil", "pipeCasing"]);
+  });
+});
+
+describe("rephraseTooltipLine (GTNH 2.9.3 wording)", () => {
+  const coil = (tooltip) =>
+    buildMachineHandlerTemplates("Chemical Plant", [
+      catalyst("ExxonMobil Chemical Plant", { sourceClass: GTPP_MULTI_CLASS, tooltip }),
+    ])[0].machineConfigControls?.find((control) => control.id === "heatingCoil");
+
+  it("keeps the Chemical Plant's coil, Cupronickel at half speed", () => {
+    const control = coil(["0% Speed +50% per Heating Coil Tier"]);
+    expect(control.tiers[0].durationMultiplier).toBe(2);
+    expect(control.defaultKey).toBe("kanthal");
+  });
+
+  it("splits a base speed from its per-tier step", () => {
+    expect(rephraseTooltipLine("100% Speed +100% per Item Pipe Casing Tier")).toEqual([
+      "100% Speed",
+      "+100% Speed per Item Pipe Casing Tier",
+    ]);
+  });
+
+  it("reads a compounding coil discount", () => {
+    expect(rephraseTooltipLine("80% EU Usage x0.95 per Heating Coil Tier")).toEqual([
+      "80% EU Usage",
+      "Every coil tier gives a +5% speed bonus and a 5% EU/t discount (multiplicative)",
+    ]);
+  });
+
+  it("leaves other lines alone", () => {
+    expect(rephraseTooltipLine("2 Parallels per Pipe Casing Tier")).toEqual(["2 Parallels per Pipe Casing Tier"]);
   });
 });

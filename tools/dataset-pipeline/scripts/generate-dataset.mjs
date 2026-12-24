@@ -102,6 +102,11 @@ if (recipeDatasetSizeBytes <= postProcessMaxDatasetBytes) {
     `Skipping rendered icon cleanup/finalization for ${versionId}: dataset is ${recipeDatasetSizeBytes} bytes.`,
   );
 }
+if (process.env.GTNH_PREVIOUS_RECIPES) {
+  // Saved plans name recipes by id, so the last build's ids carry over before the indexes.
+  console.log(`Carrying recipe ids into ${versionId}.`);
+  await carryRecipeIds(process.env.GTNH_PREVIOUS_RECIPES, recipeDatasetPath, outDir);
+}
 console.log(`Building resource index for ${versionId}.`);
 await buildResourceIndex(recipeDatasetPath);
 console.log(`Building recipe index for ${versionId}.`);
@@ -456,6 +461,23 @@ async function reusePreviousIcons(previousDatasetDir) {
 
   if (exitCode !== 0) {
     throw new Error(`Previous icon reuse failed with exit code ${exitCode}.`);
+  }
+}
+
+async function carryRecipeIds(previousPath, datasetPath, datasetOutDir) {
+  const reportPath = path.join(datasetOutDir, "oracle", "recipe-id-carry.json");
+  await fs.mkdir(path.dirname(reportPath), { recursive: true });
+  const exitCode = await new Promise((resolve) => {
+    const child = spawn(
+      "node",
+      ["tools/dataset-pipeline/scripts/carry-recipe-ids.mjs", previousPath, datasetPath, reportPath],
+      { stdio: "inherit", env: process.env },
+    );
+    child.on("exit", (code) => resolve(code ?? 1));
+  });
+
+  if (exitCode !== 0) {
+    throw new Error(`Recipe id carry failed with exit code ${exitCode}.`);
   }
 }
 
