@@ -98,7 +98,21 @@ import {
   type SpecialView,
 } from "./special-model";
 import type { SheetRow } from "./SpecialSheets";
-import { CROP_MACHINES_ID, pinMachineKey, type NumberSetting } from "../menus/settings-model";
+import {
+  CROP_MACHINES_ID,
+  DRILL_LIFE_ID,
+  DRILL_READING_ID,
+  pinMachineKey,
+  settingControls,
+  settingPatch,
+  steppedOption,
+  type NumberSetting,
+} from "../menus/settings-model";
+import {
+  formatFieldLife,
+  getDrillStats,
+  READING_SETTING_ID,
+} from "@/lib/machines/drilling-rig";
 
 /** What a special card does beyond the plain card's actions. */
 export interface SpecialActions extends CleanCardActions {
@@ -757,6 +771,108 @@ export function useCropCardModel(data: RecipeNodeData, selected: boolean): Speci
     stepTier,
     stepChip: (id, direction) =>
       id === CROP_MACHINES_ID ? machines?.step(direction) : base.actions.stepSetting(id, direction),
+    moveSection: () => undefined,
+    removeSection: () => undefined,
+  };
+  return { view, actions, context };
+}
+
+// ---------------------------------------------------------------- drilling rigs
+
+/**
+ * A drilling card: the plain card managing a field, as a crop card manages a farm. It takes the reading off the
+ * player's prospector (typed or stepped; unset is the dimension's average) and says when that field runs dry.
+ */
+export function useDrillCardModel(data: RecipeNodeData, selected: boolean): SpecialModel {
+  const base = useCleanCardModel(data, selected);
+  const { projectNode, recipe } = data;
+  const updateNode = useFactoryStore((state) => state.updateNode);
+  const drill = getDrillStats(recipe, projectNode);
+  const pinKey = pinMachineKey(recipe, projectNode);
+  const pins = useFactoryStore((state) => state.project.settingPins?.[pinKey]);
+
+  const setReading = (value: number | undefined) => {
+    if (isLocked()) return;
+    const tiers = { ...(projectNode.machineConfigTiers ?? {}) };
+    if (value !== undefined && value > 0) tiers[READING_SETTING_ID] = String(Math.round(value));
+    else delete tiers[READING_SETTING_ID];
+    updateNode(projectNode.id, { machineConfigTiers: tiers });
+  };
+  const typed = Number(projectNode.machineConfigTiers?.[READING_SETTING_ID]) > 0;
+  const reading: NumberSetting = {
+    id: DRILL_READING_ID,
+    label: typed ? "Deposit" : "Deposit (average)",
+    value: `${drill.reading.toLocaleString()} L`,
+    text: String(drill.reading),
+    pinDefault: true,
+    // Emptied, it goes back to the average.
+    commit: (text) => setReading(Number(text.replace(/[, L]/g, ""))),
+    step: (direction) => {
+      const size = drill.reading >= 1000 ? 100 : drill.reading >= 100 ? 10 : 5;
+      setReading(Math.max(1, drill.reading + direction * size));
+    },
+  };
+  const readingNotes = [
+    "What a prospector shows for the chunk. Empty is the dimension's average.",
+  ];
+  const life = drill.lifeTicks !== undefined ? formatFieldLife(drill.lifeTicks) : drill.drains ? undefined : "never";
+
+  const pinned = pins === undefined ? reading.pinDefault : pins.includes(reading.id);
+  const own = [
+    ...(pinned ? [{ id: reading.id, label: reading.label, value: reading.value, title: reading.label }] : []),
+    ...(life
+      ? [{ id: DRILL_LIFE_ID, label: "Dry in", value: life, title: "How long this field lasts from fresh." }]
+      : []),
+  ];
+  const strip = own.length > 0 ? layoutStrip([...own, ...base.view.chips]) : { chips: base.view.chips, height: base.view.stripHeight };
+  const chips: SpecialChip[] = strip.chips.map((chip) =>
+    chip.id === DRILL_READING_ID
+      ? { ...chip, edit: { text: reading.text, commit: reading.commit, notes: readingNotes } }
+      : chip,
+  );
+
+  const view: SpecialView = {
+    kind: "drill",
+    nodeId: projectNode.id,
+    name: base.view.name,
+    nameSize: base.view.nameSize,
+    nameTone: "ink",
+    hasPicker: base.view.hasPicker,
+    tier: base.view.tier,
+    amps: base.view.amps,
+    sections: [section0(base)],
+    power: base.view.power,
+    art: base.view.art,
+    glanceArt: base.view.glanceArt,
+    icon: iconOf(base.context),
+    count: base.view.count,
+    foot: base.view.foot,
+    loop: base.view.loop,
+    glance: base.view.glance,
+    chips,
+    stripHeight: strip.height,
+    warnings: [],
+    selected,
+    cannotRun: base.view.cannotRun,
+    unset: base.view.unset,
+    handleIds: base.context.handleIds,
+  };
+  const context: SpecialContext = {
+    ...base.context,
+    readings: [],
+    sheet: { kind: "machine", numbers: [reading] },
+  };
+  const actions: SpecialActions = {
+    ...base.actions,
+    stepChip: (id, direction) => {
+      if (id === DRILL_READING_ID) reading.step(direction);
+      else if (id !== DRILL_LIFE_ID) {
+        // Through the sheet's own patch: a rig raises the hatch and a new dimension drops the typed reading.
+        const control = settingControls(recipe, projectNode).find((entry) => entry.id === id);
+        const next = control && !isLocked() ? steppedOption(control, direction) : undefined;
+        if (next) updateNode(projectNode.id, settingPatch(recipe, projectNode, id, next.key));
+      }
+    },
     moveSection: () => undefined,
     removeSection: () => undefined,
   };

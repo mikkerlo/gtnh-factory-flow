@@ -3,6 +3,7 @@ import { getSelectedMachineHandler } from "./recipe-rules";
 import { applyRecipeInputOverrides } from "./recipe-input-overrides";
 import { isCustomRateRecipe } from "./custom-rate";
 import { listNodeSections } from "./shared-machine";
+import { getDrillPicture, isUndergroundFluidRecipe } from "@/lib/machines/drilling-rig";
 import { getVoltageTierIndex, isVoltageTierName } from "./tiers";
 import {
   CROP_HARVESTER_INDUSTRIAL_FARM_ID,
@@ -159,7 +160,8 @@ export function buildMachineList(
     const tier = report?.tier ?? cropTier ?? powerTier;
     entries.push({
       nodeId: node.id,
-      label: handler.label,
+      // A drilling card goes by its rig, as its head does.
+      label: isUndergroundFluidRecipe(recipe) ? getDrillPicture(recipe, node).displayName! : handler.label,
       handlerId: handler.id,
       powerSourceId: recipe.power?.sourceId,
       count,

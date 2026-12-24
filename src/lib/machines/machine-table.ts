@@ -354,20 +354,25 @@ const ITEM_PIPE_CONTROL = choiceControl(
 );
 
 /**
- * Fluid pipe casings. The two machines that read them take gt.blockcasings2
- * metas 12-15 and nothing else: MTEChemicalPlant's addTieredBlock(12, 16)
- * and MTEMultiAutoclave's getFluidTierFromMeta. The scraper also offered PTFE
- * and PBI pipe casings, which neither structure accepts. Keys match the
- * dataset's control, so a saved pick carries straight over.
+ * Fluid pipe casings, in GT's tier order (chainFluidPipeCasings): gt.blockcasings2
+ * metas 12-15, then gt.blockcasings14 metas 10-15. PTFE and PBI pipe casings are
+ * not on the ladder. Keys match the dataset's control, so a saved pick carries over.
  */
 const FLUID_PIPE_CONTROL = choiceControl(
   PIPE,
   "Pipe Casing",
-  ["Bronze", "Steel", "Titanium", "Tungstensteel"].map((label, index) => ({
-    label,
-    icon: `gregtech:gt.blockcasings2@${12 + index}`,
-    name: `${label} Pipe Casing`,
-  })),
+  [
+    ["Bronze", "gregtech:gt.blockcasings2@12"],
+    ["Steel", "gregtech:gt.blockcasings2@13"],
+    ["Titanium", "gregtech:gt.blockcasings2@14"],
+    ["Tungstensteel", "gregtech:gt.blockcasings2@15"],
+    ["Niobium-Titanium", "gregtech:gt.blockcasings14@10"],
+    ["Mysterious Crystal", "gregtech:gt.blockcasings14@11"],
+    ["Neutronium", "gregtech:gt.blockcasings14@12"],
+    ["Infinity", "gregtech:gt.blockcasings14@13"],
+    ["Transcendent Metal", "gregtech:gt.blockcasings14@14"],
+    ["SpaceTime", "gregtech:gt.blockcasings14@15"],
+  ].map(([label, icon]) => ({ label, icon, name: `${label} Pipe Casing` })),
 );
 
 /** The scraper's fluid pipe ladder, including the two rungs no machine takes. */
@@ -946,7 +951,7 @@ const MACHINES: Record<string, MachineBehaviour> = {
   "Industrial Autoclave": {
     overclock: OVERCLOCK.normal(),
     speed: (c) => 1.25 + c.tier(COIL) * 0.25,
-    power: (c) => (11 - c.tier(PIPE)) / 12,
+    power: (c) => 1 - (0.16 / 3) * (c.tier(PIPE) + 1),
     parallels: (c) => c.tier(ITEM_PIPE) * 12 + 12,
     controls: [FLUID_PIPE_CONTROL, ITEM_PIPE_CONTROL],
     normalizeConfig: normalizeFluidPipeSettings,

@@ -4,7 +4,7 @@ import { applyRecipeInputOverrides } from "@/lib/model/recipe-input-overrides";
 import { getRecipeMinimumVoltageTier } from "@/lib/model/tiers";
 import type { FactoryNode, Recipe } from "@/lib/model/types";
 import { getOverclockedRecipeStats } from "@/lib/solver/overclock";
-import { averageReading } from "./drilling-rig";
+import { averageReading, fieldLife, getDrillStats } from "./drilling-rig";
 
 const oil: Recipe = {
   id: "underground-oil",
@@ -52,5 +52,30 @@ describe("Fluid Drilling Rig", () => {
     // 64 chunks x 100 L x 2.0 speed x 3 parallels.
     expect(infinite.litres).toBe(38400);
     expect(infinite.stats.durationTicks).toBe(1);
+  });
+
+  it("drains a chunk in a straight line, and any speed gets the same litres out", () => {
+    // A 100 L chunk, decrease 5 at speed 1: 99,000 operations from 500,000 down to under 5,000.
+    expect(fieldLife(100, 1, 5, 8)).toEqual({ ticks: 99000 * 8, litresPerChunk: 4999500 });
+    const fast = fieldLife(100, 2, 5, 8)!;
+    expect(fast.ticks).toBe(49750 * 8);
+    expect(fast.litresPerChunk / 4999500).toBeCloseTo(1, 1);
+    expect(fieldLife(1, 0.5, 5, 8)).toBeUndefined();
+    expect(fieldLife(100, 1, undefined, 8)).toBeUndefined();
+  });
+
+  it("runs a card at the fresh rate or at half of it over the field's life", () => {
+    const fresh = run("MV", { depositReading: "100" });
+    const life = run("MV", { depositReading: "100", drillRate: "life-average" });
+    expect(life.litres).toBe(fresh.litres / 2);
+    const infinite = run("UHV", { drillingRig: "infinite-rig", drillRate: "life-average" });
+    const card = { overclockTier: "UHV", machineConfigTiers: { drillingRig: "infinite-rig" } } as unknown as FactoryNode;
+    expect(getDrillStats(oil, card)).toMatchObject({ drains: false, averaged: false, lifeTicks: undefined });
+    expect(infinite.litres).toBe(getDrillStats(oil, card).litres);
+  });
+
+  it("follows the energy hatch the card's tier chip sets", () => {
+    const card = { overclockTier: "MV", hatchVoltageTier: "HV" } as unknown as FactoryNode;
+    expect(getDrillStats(oil, card)).toMatchObject({ tier: "HV", speed: 0.75, eut: 448, durationTicks: 4 });
   });
 });

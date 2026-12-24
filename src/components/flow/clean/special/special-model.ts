@@ -1,4 +1,5 @@
 import type { FactoryNode, Recipe, ResourceAmount } from "@/lib/model/types";
+import { getDeposits, isUndergroundFluidRecipe } from "@/lib/machines/drilling-rig";
 import { isCustomRateRecipe } from "@/lib/model/custom-rate";
 import { isFluidTankRecipe } from "@/lib/model/fluid-tank";
 import { isSharedMachineNode } from "@/lib/model/shared-machine";
@@ -11,7 +12,7 @@ import type { CleanChipView, CleanPortView, CleanPowerView, CleanCardView } from
  * (custom rate, fluid tank). Everything else, crop farms, bees and the Extreme Entity Crusher included, is the
  * plain card with the small differences `adapt.ts` writes into its view.
  */
-export type SpecialKind = "shared" | "power" | "custom-rate" | "tank" | "crop";
+export type SpecialKind = "shared" | "power" | "custom-rate" | "tank" | "crop" | "drill";
 
 export function specialKindOf(recipe: Recipe, node: FactoryNode): SpecialKind | undefined {
   if (isFluidTankRecipe(recipe)) return "tank";
@@ -19,6 +20,7 @@ export function specialKindOf(recipe: Recipe, node: FactoryNode): SpecialKind | 
   if (recipe.power) return "power";
   if (isSharedMachineNode(node)) return "shared";
   if (isCropFarmRecipe(recipe) || isCropProductionRecipe(recipe)) return "crop";
+  if (isUndergroundFluidRecipe(recipe) && getDeposits(recipe).length > 0) return "drill";
   return undefined;
 }
 

@@ -72,8 +72,8 @@ export function algaePondEuPerTick(hatchTier: number): number {
   return Math.floor((GT_VOLTAGE_TIERS[hatchTier].maxEuT * 9) / 10);
 }
 
-export function getAlgaePondStats(node: Partial<Pick<FactoryNode, "overclockTier" | "machineConfigTiers">>) {
-  const tier = resolveVoltageTier(node.overclockTier, "ULV");
+export function getAlgaePondStats(node: Partial<Pick<FactoryNode, "overclockTier" | "hatchVoltageTier" | "machineConfigTiers">>) {
+  const tier = resolveVoltageTier(node.hatchVoltageTier ?? node.overclockTier, "ULV");
   const hatchTier = getVoltageTierIndex(tier);
   const compost = node.machineConfigTiers?.[ALGAE_COMPOST_CONTROL_ID] === ALGAE_COMPOST_ON;
   const recipeTier = Math.min(TIERS.length - 1, hatchTier + (compost ? 1 : 0));
@@ -131,7 +131,7 @@ export function enrichAlgaePondRecipe(recipe: Recipe): Recipe {
  */
 export function applyAlgaePondSettings(
   recipe: Recipe,
-  node: Partial<Pick<FactoryNode, "overclockTier" | "machineConfigTiers">>,
+  node: Partial<Pick<FactoryNode, "overclockTier" | "hatchVoltageTier" | "machineConfigTiers">>,
 ): Recipe {
   const stats = getAlgaePondStats(node);
   const compost = getMachineSlots(recipe).find((slot) => slot.id === COMPOST.id) ?? COMPOST;

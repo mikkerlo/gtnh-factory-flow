@@ -18,6 +18,10 @@ holder, a crop card. Bees, the Extreme Entity Crusher and every other machine ar
   handles) until a port is dropped on it; the fluid tank adopts the dataset's Tank recipe the port fits
   (`lib/datasets/tank-recipe.ts`, `lib/model/fluid-tank.ts`) and lets go when unwired. A generator's pinned settings
   are the plan's `settingPins["power:<source>"]`.
+  A drilling card (an underground fluid) is the plain card managing a field: the prospector reading is a typed number
+  setting (`depositReading`, unset is the dimension's average, dropped when the dimension changes), "Dry in" is a chip,
+  the gear's working lists every dimension, and picking a rig raises the hatch to its minimum (`settingPatch`). Field
+  math and why lifetime does not depend on the rig: `docs/underground-fluids.md`.
   A crop card's count is seeds, never machines (`.cc-run`, the word small beside the number). Its harvesters are a
   number setting (`CROP_MACHINES_ID`, `NumberSetting`), pinned by default: what the seeds fill at the tier's capacity
   (`cropsNhCropsPerMachine`); typed or stepped, it sets the seeds to that many full machines. Pin toggles pass every

@@ -1,4 +1,9 @@
-import { getDrillStats, isUndergroundFluidRecipe } from "@/lib/machines/drilling-rig";
+import {
+  formatFieldLife,
+  getDimensionOutlook,
+  getDrillStats,
+  isUndergroundFluidRecipe,
+} from "@/lib/machines/drilling-rig";
 import { isAlgaePondRecipe } from "@/lib/machines/algae-pond";
 import type { FactoryNode, Recipe } from "@/lib/model/types";
 import {
@@ -73,6 +78,17 @@ export function workingLines(recipe: Recipe, node: FactoryNode): FormulaLine[] {
     out.push(line("cycle", `${n(drill.litres)} L`, undefined, `${n(drill.chunks)} chunks · ${n(Math.floor(drill.reading * drill.speed))}${parallels}`));
     out.push(line("time", ticks(s.durationTicks)));
     out.push(line("draw", `${n(s.eut)} EU/t`));
+    if (drill.lifeTicks !== undefined) {
+      out.push(line("dry in", formatFieldLife(drill.lifeTicks), undefined, "output falls to nothing"));
+      out.push(line("field gives", `${n(drill.totalLitres!)} L`));
+    } else if (!drill.drains) {
+      out.push(line("dry in", "never", "good"));
+    }
+    // Where else to drill: an average chunk in each dimension, under this rig.
+    for (const spot of getDimensionOutlook(nodeRecipe, node)) {
+      const life = spot.lifeTicks !== undefined ? formatFieldLife(spot.lifeTicks) : spot.drains ? "?" : "never";
+      out.push(line(spot.dimension, life, undefined, `${n(spot.reading)} L · ${n(spot.litresPerSecond)} L/s`));
+    }
     return out;
   }
   const tier = report.tier;

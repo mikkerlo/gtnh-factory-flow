@@ -7,7 +7,14 @@ import {
   getRecipeSpecialValue,
 } from "@/lib/model";
 import { rememberSetting, settingMemoryMachine } from "@/lib/model/setting-memory";
+import {
+  DIMENSION_CONTROL_ID,
+  DRILL_CONTROL_ID,
+  hatchForDrill,
+  READING_SETTING_ID,
+} from "@/lib/machines/drilling-rig";
 import { getMachineBehaviour } from "@/lib/machines/machine-table";
+import { getVoltageTierMaxEuT } from "@/lib/model/tiers";
 import { isHeatOverclockMachine } from "@/lib/solver/heat";
 
 /**
@@ -41,6 +48,11 @@ export const COIL_ID = "heatingCoil";
 
 /** A crop card's harvesters, a number setting pinned until unpinned: typed or stepped, it sets the seeds. */
 export const CROP_MACHINES_ID = "cropMachines";
+
+/** A drilling card's typed prospector reading, a number setting pinned until unpinned. */
+export const DRILL_READING_ID = "drillReading";
+/** A drilling card's field life, shown beside its reading. */
+export const DRILL_LIFE_ID = "drillLife";
 
 /** A setting that is a number the card works out, not a machine control: the well is typed into. */
 export interface NumberSetting {
@@ -95,7 +107,8 @@ function computeControls(recipe: Recipe, node: FactoryNode): SettingControl[] {
       warn: false,
       options: control.tiers.map((tier) => ({ key: tier.key, label: tier.label, icon: tier.resource?.iconPath })),
       currentKey: control.current.key,
-      pinDefault: false,
+      // A drilling card is read by its rig and its dimension.
+      pinDefault: control.id === DRILL_CONTROL_ID || control.id === DIMENSION_CONTROL_ID,
     });
   }
   return out;
@@ -150,9 +163,28 @@ export function settingPatch(
   optionKey: string,
 ): Partial<FactoryNode> {
   rememberSetting(settingMemoryMachine(recipe, node), controlId, optionKey);
-  return controlId === COIL_ID
-    ? { coilTier: optionKey }
-    : { machineConfigTiers: { ...(node.machineConfigTiers ?? {}), [controlId]: optionKey } };
+  if (controlId === COIL_ID) return { coilTier: optionKey };
+  const machineConfigTiers = { ...keptTiers(node, controlId), [controlId]: optionKey };
+  // A bigger rig needs a bigger hatch before it runs at all.
+  if (controlId !== DRILL_CONTROL_ID) return { machineConfigTiers };
+  const tier = hatchForDrill(optionKey, node.hatchVoltageTier ?? node.overclockTier);
+  return {
+    machineConfigTiers,
+    overclockTier: tier,
+    ...(node.hatchVoltageTier
+      ? {
+          hatchVoltageTier: tier as FactoryNode["hatchVoltageTier"],
+          powerEuT: (node.hatchAmps ?? 1) * getVoltageTierMaxEuT(tier),
+        }
+      : {}),
+  };
+}
+
+/** The settings a new pick leaves standing: a typed reading belongs to the dimension it was taken in. */
+function keptTiers(node: FactoryNode, controlId: string): Record<string, string> {
+  const tiers = { ...(node.machineConfigTiers ?? {}) };
+  if (controlId === DIMENSION_CONTROL_ID) delete tiers[READING_SETTING_ID];
+  return tiers;
 }
 
 /** The next (or previous) option, wrapping, as a chip's click and wheel step. */

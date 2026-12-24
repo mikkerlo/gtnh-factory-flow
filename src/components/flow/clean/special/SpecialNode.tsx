@@ -6,6 +6,7 @@ import { useRenderedHandles } from "../../use-rendered-handles";
 import { SpecialCard } from "./SpecialCard";
 import {
   useCropCardModel,
+  useDrillCardModel,
   useHolderCardModel,
   usePowerCardModel,
   useSharedCardModel,
@@ -35,6 +36,10 @@ function CropNode({ data, selected }: { data: RecipeNodeData; selected: boolean 
   return <Drawn model={useCropCardModel(data, selected)} data={data} />;
 }
 
+function DrillNode({ data, selected }: { data: RecipeNodeData; selected: boolean }) {
+  return <Drawn model={useDrillCardModel(data, selected)} data={data} />;
+}
+
 function TankNode({ data, selected }: { data: RecipeNodeData; selected: boolean }) {
   return <Drawn model={useHolderCardModel(data, selected, "tank")} data={data} />;
 }
@@ -60,5 +65,7 @@ export const SpecialCleanNode = memo(function SpecialCleanNode({
       return <TankNode data={data} selected={selected} />;
     case "crop":
       return <CropNode data={data} selected={selected} />;
+    case "drill":
+      return <DrillNode data={data} selected={selected} />;
   }
 });

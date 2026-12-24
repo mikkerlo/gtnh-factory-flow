@@ -229,6 +229,8 @@ describe("curated machine table", () => {
       "Steam Blender",
       "Steam Fuser",
       "Steam Hearth",
+      // Its pipe discount changed in GT5U 5.09.54.279; the reference predates it.
+      "Industrial Autoclave",
     ]);
 
     for (const [name, entry] of Object.entries(reference)) {
@@ -535,8 +537,15 @@ describe("pipe casings", () => {
         "steel",
         "titanium",
         "tungstensteel",
+        "niobium-titanium",
+        "mysterious-crystal",
+        "neutronium",
+        "infinity",
+        "transcendent-metal",
+        "spacetime",
       ]);
       expect(control?.tiers[3].resource.id).toBe("gregtech:gt.blockcasings2@15");
+      expect(control?.tiers[9].resource.id).toBe("gregtech:gt.blockcasings14@15");
     }
 
     // A plan saved on either keeps the best real casing, tungstensteel.
@@ -549,7 +558,7 @@ describe("pipe casings", () => {
         getMachineEutMultiplier(recipeFor("Industrial Autoclave"), {
           machineConfigTiers: { pipeCasing: key },
         }),
-      ).toBeCloseTo(8 / 12, 10);
+      ).toBeCloseTo(1 - (0.16 / 3) * 4, 10);
     }
   });
 

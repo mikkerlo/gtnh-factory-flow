@@ -887,7 +887,7 @@ function Picture({ view, context }: { view: SpecialView; context: SpecialContext
 }
 
 function specialNameTip(view: SpecialView, tipView: CleanCardView, facts: CardTipFacts): TipSpec {
-  if ((view.kind === "shared" || view.kind === "crop") && view.count)
+  if ((view.kind === "shared" || view.kind === "crop" || view.kind === "drill") && view.count)
     return machineNameTip(tipView, facts);
   if (view.kind === "crop") {
     return {

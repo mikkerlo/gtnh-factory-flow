@@ -3,13 +3,13 @@ import type { Recipe, RecipeInput, RecipeOutput } from "@/lib/model/types";
 import { normalizeMachineName } from "./machine-table";
 
 /*
- * GT++'s ExxonMobil Chemical Plant wears its catalysts (GT5U 5.09.54.205,
+ * GT++'s ExxonMobil Chemical Plant wears its catalysts (GT5U 5.09.54.279,
  * MTEChemicalPlant#damageCatalyst). At the start of a run each parallel, in
- * turn, adds 1 damage with chance 1.2f - 0.2 x pipe tier (Bronze 1 .. Tungstensteel
- * 4). A catalyst breaks at 50 damage: it leaves an Empty Catalyst Carrier and the
+ * turn, adds 1 damage with chance 1.2f - 0.15 x pipe tier (Bronze 1 .. SpaceTime
+ * 10), so Infinity pipes and above never wear one. A catalyst breaks at 50 damage: it leaves an Empty Catalyst Carrier and the
  * loop stops, so the run's remaining parallels wear nothing. Catalysts sit one per
  * usage slot of the catalyst housing, so each one starts fresh at 0 damage.
- * Awakened Draconium coils (coil tier 10) or better with Tungstensteel pipes stop the wear.
+ * Awakened Draconium coils (coil tier 10) or better with Neutronium pipes stop the wear.
  *
  * Ported from ZephyrTFA/gtnh-planner-retro (MIT).
  *
@@ -19,8 +19,8 @@ import { normalizeMachineName } from "./machine-table";
 
 export const CATALYST_DURABILITY = 50;
 const UNBREAKABLE_COIL_TIER = 10;
-const UNBREAKABLE_PIPE_TIER = 4;
-const CATALYST_SAVE_PER_PIPE_TIER = 0.2;
+const UNBREAKABLE_PIPE_TIER = 7;
+const CATALYST_SAVE_PER_PIPE_TIER = 0.15;
 
 /** The map GT++'s Chemical Plant runs. GT Not Leisure's Rockefeller runs it too, and never wears catalysts. */
 const CHEMICAL_PLANT_MAP = "Chemical Plant";
@@ -50,7 +50,7 @@ const CATALYST_CARRIER = {
 } as const;
 
 export interface ChemicalPlantBuild {
-  /** GT's mPipeCasingTier: Bronze 1 .. Tungstensteel 4. */
+  /** GT's mPipeCasingTier: Bronze 1 .. SpaceTime 10. */
   pipeTier: number;
   /** HeatingCoilLevel#getTier: Cupronickel 0 .. Awakened Draconium 10. */
   coilTier: number;

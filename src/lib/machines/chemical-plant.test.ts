@@ -11,7 +11,7 @@ import { calculateThroughput } from "@/lib/solver/throughput";
 import { PROJECT_SCHEMA_VERSION, type FactoryNode, type FactoryProject, type Recipe } from "@/lib/model/types";
 
 // GT5U 5.09.54.205 (the 2.9.0 pack), MTEChemicalPlant#damageCatalyst: per parallel, a
-// 1.2f - 0.2 x pipe tier chance of 1 damage; 50 damage breaks the catalyst, returns an
+// 1.2f - 0.15 x pipe tier chance of 1 damage; 50 damage breaks the catalyst, returns an
 // Empty Catalyst Carrier and ends that run's wear. Awakened Draconium + Tungstensteel stops it.
 
 const CATALYST = "miscutils:item.basicgenericchemitem@13";
@@ -93,19 +93,21 @@ function simulate(chance: number, parallels: number, runs: number): number {
 }
 
 describe("Chemical Plant catalyst wear", () => {
-  it("wears 100% / 80% / 60% / 40% of parallels on Bronze / Steel / Titanium / Tungstensteel pipes", () => {
+  it("saves 15% of wear a pipe tier: 100% on Bronze, 55% on Tungstensteel, none from Infinity", () => {
     expect(catalystWearChance(1)).toBe(1);
-    expect(catalystWearChance(2)).toBeCloseTo(0.8, 6);
-    expect(catalystWearChance(3)).toBeCloseTo(0.6, 6);
-    expect(catalystWearChance(4)).toBeCloseTo(0.4, 6);
+    expect(catalystWearChance(2)).toBeCloseTo(0.9, 6);
+    expect(catalystWearChance(3)).toBeCloseTo(0.75, 6);
+    expect(catalystWearChance(4)).toBeCloseTo(0.6, 6);
+    expect(catalystWearChance(7)).toBeCloseTo(0.15, 6);
+    expect(catalystWearChance(8)).toBeCloseTo(0, 6);
   });
 
-  it("stops wearing only with Awakened Draconium coils or better and Tungstensteel pipes", () => {
-    expect(catalystWears({ coilTier: 10, pipeTier: 4 })).toBe(false);
-    expect(catalystWears({ coilTier: 13, pipeTier: 4 })).toBe(false);
-    expect(catalystWears({ coilTier: 9, pipeTier: 4 })).toBe(true);
-    expect(catalystWears({ coilTier: 10, pipeTier: 3 })).toBe(true);
-    expect(catalystsPerParallel({ coilTier: 10, pipeTier: 4, parallels: 8 })).toBe(0);
+  it("stops wearing with Awakened Draconium coils or better and Neutronium pipes", () => {
+    expect(catalystWears({ coilTier: 10, pipeTier: 7 })).toBe(false);
+    expect(catalystWears({ coilTier: 13, pipeTier: 7 })).toBe(false);
+    expect(catalystWears({ coilTier: 9, pipeTier: 7 })).toBe(true);
+    expect(catalystWears({ coilTier: 10, pipeTier: 6 })).toBe(true);
+    expect(catalystsPerParallel({ coilTier: 10, pipeTier: 7, parallels: 14 })).toBe(0);
   });
 
   it("lasts whole runs: on Bronze every parallel wears, so 50 uses take ceil(50 / parallels) runs", () => {
@@ -152,10 +154,10 @@ describe("Chemical Plant catalyst wear", () => {
     expect(result.outputs[`item:${CARRIER}`].amountPerSecond).toBeCloseTo((hydrazine / 2000) * perParallel, 12);
   });
 
-  it("keeps the catalyst unconsumed on Awakened Draconium coils with Tungstensteel pipes", () => {
+  it("keeps the catalyst unconsumed on Awakened Draconium coils with Neutronium pipes", () => {
     const recipe = applyRecipeInputOverrides(
       dimethylhydrazine,
-      node({ pipeCasing: "tungstensteel" }, { coilTier: "awakened_draconium" }),
+      node({ pipeCasing: "neutronium" }, { coilTier: "awakened_draconium" }),
     );
     expect(recipe.inputs.find((input) => input.id === CATALYST)?.consumed).toBe(false);
     expect(recipe.outputs.some((output) => output.id === CARRIER)).toBe(false);
